@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEO-TAILOR | 天道級量子分子裝甲重組終端</title>
+    <!-- 引入 Google Fonts 科技感與等寬字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Noto+Sans+TC:wght@300;500;900&display=swap" rel="stylesheet">
+    <!-- 引入 Three.js 用於高階 WebGL 3D 物理渲染 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* ==========================================================================
+           全域變數與極客霓虹色彩
+           ========================================================================== */
+        :root {
+            --neon-blue: #00f0ff;
+            --neon-green: #39ff14;
+            --neon-pink: #ff007f;
+            --neon-purple: #b026ff;
+            --cyber-dark: #020408;
+            --glass-bg: rgba(6, 15, 30, 0.35); /* 降低不透明度，讓後方模糊色彩更通透 */
+            --glass-border: rgba(0, 240, 255, 0.25);
+            --text-glow: 0 0 12px rgba(0, 240, 255, 0.85);
+            --terminal-green: #11ff77;
+        }
+
+        /* 基礎樣式重設 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Orbitron', 'Share Tech Mono', 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--cyber-dark);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ==========================================================================
+           極致模糊：動態高光影漂移星雲背景
+           ========================================================================== */
+        .tech-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: #010204;
+            overflow: hidden;
+        }
+
+        /* 巨型極高模糊漂移光球 (量子星雲) */
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(140px); /* 極致高模糊值，讓色彩柔和過渡 */
+            opacity: 0.55;
+            mix-blend-mode: screen;
+            animation: floatOrb 25s infinite alternate ease-in-out;
+            pointer-events: none;
+        }
+
+        .orb-1 {
+            width: 650px;
+            height: 650px;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.3) 0%, transparent 80%);
+            top: -10%;
+            left: 5%;
+        }
+
+        .orb-2 {
+            width: 750px;
+            height: 750px;
+            background: radial-gradient(circle, rgba(255, 0, 127, 0.22) 0%, transparent 80%);
+            bottom: -15%;
+            right: 10%;
+            animation-delay: -7s;
+        }
+
+        .orb-3 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(176, 38, 255, 0.25) 0%, transparent 80%);
+            top: 35%;
+            left: 45%;
+            animation-delay: -14s;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            50% { transform: translate(120px, 80px) scale(1.2) rotate(180deg); }
+            100% { transform: translate(-60px, -100px) scale(0.85) rotate(360deg); }
+        }
+
+        /* 動態二維矩陣網格 */
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-image: 
+                linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            opacity: 0.7;
+        }
+
+        .digital-horizon {
+            position: fixed;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-pink), var(--neon-blue), transparent);
+            top: 50%;
+            opacity: 0.15;
+            animation: sweepHorizon 6s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes sweepHorizon {
+            0%, 100% { transform: translateY(-150px); opacity: 0.08; }
+            50% { transform: translateY(150px); opacity: 0.25; }
+        }
+
+        /* ==========================================================================
+           頂部系統導航列 (毛玻璃化)
+           ========================================================================== */
+        header {
+            width: 100%;
+            padding: 20px 45px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.25);
+            background: rgba(3, 5, 12, 0.45);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            color: #fff;
+            text-shadow: var(--text-glow);
+        }
+
+        .logo span {
+            color: var(--neon-blue);
+            animation: logoPulse 2s infinite alternate;
+        }
+
+        @keyframes logoPulse {
+            0% { text-shadow: 0 0 5px var(--neon-blue); }
+            100% { text-shadow: 0 0 20px var(--neon-blue), 0 0 35px var(--neon-pink); }
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* 脈衝合成音效開關 */
+        .audio-toggle {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 8px 18px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .audio-toggle.active {
+            border-color: var(--neon-green);
+            color: var(--neon-green);
+            box-shadow: 0 0 12px rgba(57, 255, 20, 0.3);
+            text-shadow: 0 0 5px var(--neon-green);
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: var(--neon-green);
+            text-shadow: 0 0 8px var(--neon-green);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--neon-green);
+            border-radius: 50%;
+            animation: blink 1.5s infinite ease-in-out;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 12px var(--neon-green); }
+        }
+
+        /* ==========================================================================
+           主要版面與兩側卡片 (天道級毛玻璃效果與邊緣高光)
+           ========================================================================== */
+        .container {
+            max-width: 1500px;
+            margin: 40px auto;
+            padding: 0 25px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 1150px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 左側：3D全像投影監跨器 (極致模糊) */
+        .viewer-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            backdrop-filter: blur(50px); /* 提升模糊度至極致 */
+            -webkit-backdrop-filter: blur(50px);
+            padding: 35px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 660px;
+            /* 邊緣高光陰影與立體內陰影 */
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.2), 
+                inset 0 0 35px rgba(0, 240, 255, 0.08), 
+                0 20px 50px rgba(0,0,0,0.85);
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 440px;
+            position: relative;
+            cursor: grab;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* 高科技邊角框飾 */
+        .viewer-border-dec {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-color: var(--neon-blue);
+            border-style: solid;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        .top-left { top: 20px; left: 20px; border-width: 4px 0 0 4px; }
+        .top-right { top: 20px; right: 20px; border-width: 4px 4px 0 0; }
+        .bottom-left { bottom: 20px; left: 20px; border-width: 0 0 4px 4px; }
+        .bottom-right { bottom: 20px; right: 20px; border-width: 0 4px 4px 0; }
+
+        .drag-hint {
+            position: absolute;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.72rem;
+            color: rgba(0, 240, 255, 0.5);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            pointer-events: none;
+            text-shadow: 0 0 5px rgba(0,240,255,0.4);
+            animation: bounceUpDown 2.5s infinite ease-in-out;
+        }
+
+        @keyframes bounceUpDown {
+            0%, 100% { transform: translate(-50%, 0); opacity: 0.3; }
+            50% { transform: translate(-50%, -8px); opacity: 0.9; }
+        }
+
+        /* ==========================================================================
+           右側：高科技控制面板 (極致模糊)
+           ========================================================================== */
+        .dashboard-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            backdrop-filter: blur(50px); /* 提升模糊度至極致 */
+            -webkit-backdrop-filter: blur(50px);
+            padding: 35px;
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.2), 
+                inset 0 0 35px rgba(0, 240, 255, 0.08), 
+                0 20px 50px rgba(0,0,0,0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .panel-header {
+            border-bottom: 2px solid rgba(0, 240, 255, 0.2);
+            padding-bottom: 20px;
+        }
+
+        .panel-header h2 {
+            font-size: 1.7rem;
+            letter-spacing: 4px;
+            text-shadow: var(--text-glow);
+            font-weight: 900;
+        }
+
+        .panel-header p {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.5);
+            margin-top: 6px;
+            letter-spacing: 1.5px;
+        }
+
+        .option-section {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+        }
+
+        /* 裝甲模板選擇鈕 */
+        .class-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .class-btn {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: rgba(255,255,255,0.6);
+            border-radius: 8px;
+            padding: 12px 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .class-btn:hover {
+            border-color: var(--neon-blue);
+            background: rgba(0, 240, 255, 0.05);
+            color: #fff;
+        }
+
+        .class-btn.active {
+            border-color: var(--neon-pink);
+            background: rgba(255, 0, 127, 0.15);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.3);
+            text-shadow: 0 0 5px var(--neon-pink);
+        }
+
+        /* 核心發光色選擇點 */
+        .color-selector {
+            display: flex;
+            gap: 15px;
+        }
+
+        .color-cell {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .color-cell::before {
+            content: '';
+            width: 22px;
+            height: 22px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        /* 光譜顯色樣式定義 (可修改 data-glow 顏色值) */
+        .color-cell[data-color="cyber-blue"]::before { background: #00f0ff; box-shadow: 0 0 12px #00f0ff; }
+        .color-cell[data-color="quantum-green"]::before { background: #39ff14; box-shadow: 0 0 12px #39ff14; }
+        .color-cell[data-color="neon-pink"]::before { background: #ff007f; box-shadow: 0 0 12px #ff007f; }
+        .color-cell[data-color="plasma-gold"]::before { background: #ffaa00; box-shadow: 0 0 12px #ffaa00; }
+        .color-cell[data-color="void-purple"]::before { background: #9400d3; box-shadow: 0 0 12px #9400d3; }
+
+        .color-cell:hover {
+            border-color: rgba(0, 240, 255, 0.6);
+            background: rgba(0, 240, 255, 0.08);
+            transform: scale(1.1);
+        }
+
+        .color-cell.active {
+            border-color: var(--neon-blue);
+            background: rgba(0, 240, 255, 0.15);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.45);
+        }
+
+        /* 未來面料卡片樣式 */
+        .mat-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .mat-node {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 14px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .mat-node:hover {
+            background: rgba(0, 240, 255, 0.05);
+            border-color: rgba(0, 240, 255, 0.35);
+            transform: translateX(8px);
+        }
+
+        .mat-node.active {
+            background: rgba(0, 240, 255, 0.08);
+            border-color: var(--neon-blue);
+            box-shadow: inset 0 0 18px rgba(0,240,255,0.2);
+        }
+
+        .mat-meta h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .mat-meta p {
+            font-size: 0.72rem;
+            color: rgba(255,255,255,0.4);
+            margin-top: 3px;
+        }
+
+        .mat-price {
+            font-size: 0.9rem;
+            color: var(--neon-green);
+            font-weight: 900;
+            text-shadow: 0 0 6px rgba(57, 255, 20, 0.4);
+        }
+
+        /* 戰術渲染視角模式 */
+        .tactical-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .tactical-btn {
+            background: rgba(3, 8, 20, 0.3);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            color: rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+            padding: 10px 4px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .tactical-btn:hover {
+            border-color: var(--neon-blue);
+            color: #fff;
+        }
+
+        .tactical-btn.active {
+            border-color: var(--neon-blue);
+            background: rgba(0, 240, 255, 0.1);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        /* 參數調整滑軌 */
+        .slider-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slider-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.6);
+            letter-spacing: 1px;
+        }
+
+        .slider-meta span:last-child {
+            color: var(--neon-blue);
+            font-weight: 700;
+        }
+
+        .futuristic-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            transition: background 0.3s;
+        }
+
+        .futuristic-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            border: 2px solid #fff;
+            box-shadow: 0 0 10px var(--neon-blue);
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        .futuristic-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.35);
+            background: var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        /* 戰術數值監控面板 HUD (輕度毛玻璃) */
+        .stats-hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            background: rgba(3, 8, 20, 0.3);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 15px;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .hud-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .hud-label {
+            font-size: 0.65rem;
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .hud-bar-bg {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .hud-bar-fill {
+            height: 100%;
+            background: var(--neon-blue);
+            width: 50%;
+            transition: width 0.7s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        .hud-stat:nth-child(2) .hud-bar-fill { background: var(--neon-pink); }
+        .hud-stat:nth-child(3) .hud-bar-fill { background: var(--neon-green); }
+
+        .hud-value {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        /* 戰術終端指令提示區 (輕度毛玻璃) */
+        .code-console {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--terminal-green);
+            line-height: 1.5;
+            max-height: 140px;
+            overflow-y: auto;
+            position: relative;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        .code-console::before {
+            content: 'QUANTUM COMPILER STATE';
+            position: absolute;
+            top: 5px;
+            right: 12px;
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.35);
+            letter-spacing: 1.5px;
+        }
+
+        /* 結帳與計費模組 */
+        .system-footer {
+            margin-top: 10px;
+            border-top: 1px dashed var(--glass-border);
+            padding-top: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .credits-meta {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .credits-label {
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.45);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .credits-val {
+            font-size: 2.2rem;
+            color: var(--neon-green);
+            font-weight: 900;
+            text-shadow: 0 0 15px rgba(57, 255, 20, 0.65);
+        }
+
+        .checkout-trigger {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: #fff;
+            padding: 16px 42px;
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.2);
+            transition: all 0.3s;
+        }
+
+        .checkout-trigger::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.45), transparent);
+            transition: all 0.5s;
+        }
+
+        .checkout-trigger:hover::before {
+            left: 100%;
+        }
+
+        .checkout-trigger:hover {
+            background: rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.6);
+            text-shadow: var(--text-glow);
+            transform: translateY(-3px);
+            border-color: var(--neon-pink);
+        }
+
+        /* ==========================================================================
+           全像編織進度彈出視窗 (Modal)
+           ========================================================================== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(2, 4, 8, 0.96);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: var(--glass-bg);
+            border: 2px solid var(--neon-blue);
+            border-radius: 20px;
+            padding: 45px;
+            max-width: 580px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,240,255,0.5);
+            transform: scale(0.8);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+
+        .fabricating-indicator {
+            width: 90px;
+            height: 90px;
+            border: 4px solid rgba(0, 240, 255, 0.1);
+            border-top: 4px solid var(--neon-blue);
+            border-bottom: 4px solid var(--neon-pink);
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            animation: spin 0.8s infinite linear;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal-title {
+            color: var(--neon-blue);
+            font-size: 2rem;
+            letter-spacing: 4px;
+            margin-bottom: 15px;
+            text-shadow: var(--text-glow);
+        }
+
+        .modal-details {
+            font-size: 0.95rem;
+            color: rgba(255,255,255,0.85);
+            line-height: 1.9;
+            margin-bottom: 35px;
+            text-align: left;
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .modal-details span {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        .modal-close-btn {
+            background: transparent;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 14px 40px;
+            cursor: pointer;
+            font-weight: 900;
+            letter-spacing: 3px;
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+
+        .modal-close-btn:hover {
+            background: rgba(57, 255, 20, 0.2);
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.5);
+            text-shadow: 0 0 5px var(--neon-green);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 粒子與極致模糊流動星雲背景 -->
+    <div class="tech-background">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+    <div class="grid-overlay"></div>
+    <div class="digital-horizon"></div>
+
+    <!-- 頂端導航控制列 -->
+    <header>
+        <div class="logo-container">
+            <div class="logo">NEO<span>-TAILOR</span></div>
+        </div>
+        <div class="header-controls">
+            <!-- Web Audio API 科幻合成器控制 -->
+            <button class="audio-toggle" id="sound-btn">
+                <span id="sound-icon">🔈</span> SYNTH MATRIX: OFF
+            </button>
+            <div class="system-status">
+                <div class="status-dot"></div>
+                <span>QUANTUM WEAVER v9.0 ONLINE</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主頁面容器 -->
+    <main class="container">
+        
+        <!-- 左側：3D全像投影監控螢幕 -->
+        <div class="viewer-card">
+            <div class="viewer-border-dec top-left"></div>
+            <div class="viewer-border-dec top-right"></div>
+            <div class="viewer-border-dec bottom-left"></div>
+            <div class="viewer-border-dec bottom-right"></div>
+
+            <div class="viewer-header">
+                <span>[ CLASS: <span id="model-class-indicator">QUANTUM_TEE</span> ]</span>
+                <span id="render-res">LASER MONITOR: ACTIVE</span>
+            </div>
+
+            <!-- Three.js 3D 渲染視窗 -->
+            <div id="canvas-container"></div>
+
+            <div class="drag-hint">拖曳與旋轉以調諧分子力場結構</div>
+        </div>
+
+        <!-- 右側：操控儀表板 -->
+        <div class="dashboard-card">
+            <div class="panel-header">
+                <h2>天道級高維裝甲調諧</h2>
+                <p>High-Dimensional Exo-Apparel Fabrication Node</p>
+            </div>
+
+            <!-- 01. 量子裝甲模板選擇 -->
+            <div class="option-section">
+                <span class="section-title">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5 8 5.96 14.154 3.5 8.186 1.113zM15 4.239l-6.5 2.6v7.922l6.5-2.6V4.239zM7.5 14.762V6.838L1 4.239v7.923l6.5 2.6z"/></svg>
+                    01. 選擇高維分子結構模組
+                </span>
+                <div class="class-selector-grid">
+                    <button class="class-btn active" data-class="tee">量子核心 T</button>
+                    <button class="class-btn" data-class="vest">重力胸防禦甲</button>
+                    <button class="class-btn" data-class="hoodie">深淵幽能披風</button>
+                </div>
+            </div>
+
+            <!-- 02. 奈米光譜選擇 (裝甲發光色) -->
+            <div class="option-section">
+                <span class="section-title">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/></svg>
+                    02. 奈米光譜諧振頻率
+                </span>
+                <div class="color-selector">
+                    <div class="color-cell active" data-color="cyber-blue" data-glow="#00f0ff" title="Cyber Blue"></div>
+                    <div class="color-cell" data-color="quantum-green" data-glow="#39ff14" title="Quantum Green"></div>
+                    <div class="color-cell" data-color="neon-pink" data-glow="#ff007f" title="Neon Pink"></div>
+                    <div class="color-cell" data-color="plasma-gold" data-glow="#ffaa00" title="Plasma Gold"></div>
+                    <div class="color-cell" data-color="void-purple" data-glow="#9400d3" title="Void Purple"></div>
+                </div>
+            </div>
+
+            <!-- 03. 生物纖維材質選擇 -->
+            <div class="option-section">
+                <span class="section-title">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm15 2h-4v3h4V4zm0 4h-4v3h4V8zm0 4h-4v3h1a1 1 0 0 0 1-1v-2zm-5 3v-3H6v3h4zm-5 0v-3H1v2a1 1 0 0 0 1 1h3zm-4-4h4V8H1v3zm0-4h4V4H1v3zm5-3h4V1H6v3z"/></svg>
+                    03. 奈米相容性材料 (影響戰術性能)
+                </span>
+                <div class="mat-grid">
+                    <div class="mat-node active" data-price="1900" data-tech="Carbon Lattice v4" data-stat="94,76,82" data-desc="超晶體石墨烯網格：高防禦抗熱，分子排列穩定。">
+                        <div class="mat-meta">
+                            <h4>石墨烯奈米超導晶格</h4>
+                            <p>Superconductive Graphene Lattice</p>
+                        </div>
+                        <div class="mat-price">1,900 CR</div>
+                    </div>
+                    <div class="mat-node" data-price="2700" data-tech="Neural Photonic-X" data-stat="50,98,92" data-desc="光敏生物神經紗：隨幽能核心共振產生波紋流光。">
+                        <div class="mat-meta">
+                            <h4>生物發光神經光子紗</h4>
+                            <p>Neural Bio-Luminescence Thread</p>
+                        </div>
+                        <div class="mat-price">2,700 CR</div>
+                    </div>
+                    <div class="mat-node" data-price="3500" data-tech="Liquid Dark Meta" data-stat="88,90,99" data-desc="深淵感應記憶合金：自適應物理撞擊及空間重力。">
+                        <div class="mat-meta">
+                            <h4>液態暗物質記憶金屬</h4>
+                            <p>Liquid Self-Adapting Dark Metal</p>
+                        </div>
+                        <div class="mat-price">3,500 CR</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 04. 戰術視覺模式調校 -->
+            <div class="option-section">
+                <span class="section-title">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/><path d="M0 8s3-5.5 8-5.5 8 5.5 8 5.5-3 5.5-8 5.5S0 8 0 8zm8 3.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
+                    04. 戰術視覺模式
+                </span>
+                <div class="tactical-selector-grid">
+                    <button class="tactical-btn" data-mode="wire">線框藍圖</button>
+                    <button class="tactical-btn" data-mode="dots">光子點雲</button>
+                    <button class="tactical-btn active" data-mode="hybrid">複合雙重</button>
+                </div>
+            </div>
+
+            <!-- 05. 空間維度參數調校 (擴充操作空間與科技實體回饋) -->
+            <div class="option-section">
+                <span class="section-title">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M5 3a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm-6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+                    05. 空間維度物理參數
+                </span>
+                <div class="slider-wrapper">
+                    <div class="slider-meta">
+                        <span>質子縮放比例 (Apparel Scale)</span>
+                        <span id="scale-indicator">100%</span>
+                    </div>
+                    <input type="range" min="70" max="130" value="100" class="futuristic-slider" id="scale-slider">
+                </div>
+                <div class="slider-wrapper">
+                    <div class="slider-meta">
+                        <span>量子能譜自旋速度 (Rotation Velocity)</span>
+                        <span id="spin-indicator">1.0x</span>
+                    </div>
+                    <input type="range" min="10" max="250" value="100" class="futuristic-slider" id="spin-slider">
+                </div>
+                <!-- 量子護盾過載強度 -->
+                <div class="slider-wrapper">
+                    <div class="slider-meta">
+                        <span>幽能防護罩過載 (Shield Resonance)</span>
+                        <span id="shield-indicator">50%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="50" class="futuristic-slider" id="shield-slider">
+                </div>
+                <!-- 時空相位位移 -->
+                <div class="slider-wrapper">
+                    <div class="slider-meta">
+                        <span>時空相位偏折 (Phase Distortion)</span>
+                        <span id="phase-indicator">0%</span>
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="futuristic-slider" id="phase-slider">
+                </div>
+            </div>
+
+            <!-- 06. 戰術性能 HUD -->
+            <div class="stats-hud">
+                <div class="hud-stat">
+                    <span class="hud-label">熱感抗性</span>
+                    <div class="hud-bar-bg"><div class="hud-bar-fill" id="stat-bar-1" style="width: 94%"></div></div>
+                    <span class="hud-value" id="stat-val-1">94%</span>
+                </div>
+                <div class="hud-stat">
+                    <span class="hud-label">奈米防禦</span>
+                    <div class="hud-bar-bg"><div class="hud-bar-fill" id="stat-bar-2" style="width: 76%"></div></div>
+                    <span class="hud-value" id="stat-val-2">76%</span>
+                </div>
+                <div class="hud-stat">
+                    <span class="hud-label">生物相容</span>
+                    <div class="hud-bar-bg"><div class="hud-bar-fill" id="stat-bar-3" style="width: 82%"></div></div>
+                    <span class="hud-value" id="stat-val-3">82%</span>
+                </div>
+            </div>
+
+            <!-- 07. 動態分子代碼 JSON 編譯器 -->
+            <div class="code-console" id="code-logger">
+                Initializing Matrix Kernel v9.0...
+            </div>
+
+            <!-- 總計與啟動按鈕 -->
+            <div class="system-footer">
+                <div class="price-container">
+                    <span class="price-label">EST. ENTROPY COST</span>
+                    <span class="price-value credits-val" id="total-credits">1,900 CR</span>
+                </div>
+                <button class="checkout-trigger" id="fabricate-btn">啟動量子編織</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 分子編織彈出視窗 -->
+    <div class="modal-overlay" id="modal-container">
+        <div class="modal-box">
+            <div class="fabricating-indicator"></div>
+            <h3 class="modal-title">高維分子重塑中...</h3>
+            <div class="modal-details" id="modal-summary">
+                正在調用高維能量，編織您的專屬戰術防禦套裝。
+            </div>
+            <button class="modal-close-btn" id="modal-close">中止編織程序</button>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         前端核心邏輯：Three.js 3D 裝甲、脈衝音序合成器與數據鏈結
+         ========================================================================== -->
+    <script>
+        // --- 0. 全域狀態與核心變數宣告 ---
+        // 移至最頂端以避免 animateLoop 在宣告前載入時產生 TDZ（暫時性死區）錯誤
+        let currentDesign = {
+            classType: 'Tee',
+            colorName: 'Cyber Blue',
+            colorHex: '#00f0ff',
+            materialName: 'Graphene Smart Nanofibers',
+            baseCost: 1900,
+            scale: 1.0,
+            intensity: 1.0,
+            shieldStrength: 50,
+            phaseDistortion: 0,
+            visualMode: 'Hybrid',
+            stats: [94, 76, 82]
+        };
+
+        // --- 1. Web Audio API 極客量子合成樂系統 ---
+        let audioCtx = null;
+        let ambientOsc = null;
+        let sequencerInterval = null;
+        let isSoundEnabled = false;
+
+        const soundBtn = document.getElementById('sound-btn');
+        const soundIcon = document.getElementById('sound-icon');
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // 背景環境嗡嗡聲 (機甲實驗室共振)
+        function playAmbientHum() {
+            if (!isSoundEnabled) return;
+            initAudio();
+            
+            ambientOsc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            ambientOsc.type = 'sawtooth';
+            ambientOsc.frequency.setValueAtTime(55, audioCtx.currentTime); // A1 低音
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(140, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+
+            ambientOsc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            ambientOsc.start();
+        }
+
+        // 啟動量子音序合成器 (動態循環演奏科技音階)
+        function startSequencer() {
+            if (!isSoundEnabled) return;
+            const pentatonicScale = [220, 247.5, 275, 330, 366.7, 440, 495, 550, 660, 733.4, 880];
+            
+            sequencerInterval = setInterval(() => {
+                if (!isSoundEnabled) return;
+                
+                // 30% 機率不發聲 (節奏呼吸感)
+                if (Math.random() < 0.3) return;
+
+                const osc = audioCtx.createOscillator();
+                const filter = audioCtx.createBiquadFilter();
+                const gain = audioCtx.createGain();
+
+                // 隨機抽選科幻音符
+                const randFreq = pentatonicScale[Math.floor(Math.random() * pentatonicScale.length)];
+                osc.type = Math.random() > 0.6 ? 'sine' : 'triangle';
+                osc.frequency.setValueAtTime(randFreq, audioCtx.currentTime);
+
+                // 動態共振濾波
+                filter.type = 'bandpass';
+                filter.Q.setValueAtTime(15, audioCtx.currentTime);
+                filter.frequency.setValueAtTime(randFreq * (1 + Math.random()), audioCtx.currentTime);
+
+                // 微秒衰減包絡
+                const playTime = 0.12 + Math.random() * 0.15;
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + playTime);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + playTime);
+            }, 250); // 每 250ms 一拍
+        }
+
+        function stopAudio() {
+            if (ambientOsc) {
+                try { ambientOsc.stop(); } catch(e) {}
+                ambientOsc = null;
+            }
+            if (sequencerInterval) {
+                clearInterval(sequencerInterval);
+                sequencerInterval = null;
+            }
+        }
+
+        // 拖曳/點選微調雷射聲
+        function playLaserChirp(frequency = 800, duration = 0.15) {
+            if (!isSoundEnabled) return;
+            initAudio();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(frequency / 4, audioCtx.currentTime + duration);
+
+            gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // 終極編織啟動核爆重音
+        function playWarpBoom() {
+            if (!isSoundEnabled) return;
+            initAudio();
+
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(130, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.8);
+
+            osc2.type = 'sawtooth';
+            osc2.frequency.setValueAtTime(70, audioCtx.currentTime);
+            osc2.frequency.linearRampToValueAtTime(10, audioCtx.currentTime + 0.5);
+
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+
+            osc.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc2.start();
+            osc.stop(audioCtx.currentTime + 0.8);
+            osc2.stop(audioCtx.currentTime + 0.8);
+        }
+
+        soundBtn.addEventListener('click', () => {
+            isSoundEnabled = !isSoundEnabled;
+            if (isSoundEnabled) {
+                soundBtn.classList.add('active');
+                soundBtn.innerHTML = `<span id="sound-icon">🔊</span> SYNTH MATRIX: ACTIVE`;
+                playAmbientHum();
+                startSequencer();
+                playLaserChirp(1200, 0.3);
+            } else {
+                soundBtn.classList.remove('active');
+                soundBtn.innerHTML = `<span id="sound-icon">🔈</span> SYNTH MATRIX: OFF`;
+                stopAudio();
+            }
+        });
+
+
+        // --- 2. Three.js 3D 全像高階渲染引擎 ---
+        const canvasContainer = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(45, canvasContainer.clientWidth / canvasContainer.clientHeight, 0.1, 100);
+        camera.position.set(0, 0.8, 6.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        canvasContainer.appendChild(renderer.domElement);
+
+        // 主裝甲 3D 模型群組
+        const armorGroup = new THREE.Group();
+        scene.add(armorGroup);
+
+        // 基本與全像光源
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+        
+        const directionalLight = new THREE.DirectionalLight(0x00f0ff, 1.8);
+        directionalLight.position.set(5, 5, 5);
+        scene.add(directionalLight);
+
+        let holoColor = 0x00f0ff;
+        
+        // 科技感材質定義
+        const wireMaterial = new THREE.MeshBasicMaterial({
+            color: holoColor,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.55
+        });
+
+        const dotMaterial = new THREE.PointsMaterial({
+            color: holoColor,
+            size: 0.045,
+            transparent: true,
+            opacity: 0.85
+        });
+
+        // 3D 空間微粒塵埃系統 (量子光點背景)
+        const dustGeo = new THREE.BufferGeometry();
+        const dustCount = 180;
+        const dustCoords = new Float32Array(dustCount * 3);
+        for(let i=0; i<dustCount*3; i+=3) {
+            dustCoords[i] = (Math.random() - 0.5) * 8;
+            dustCoords[i+1] = (Math.random() - 0.5) * 8;
+            dustCoords[i+2] = (Math.random() - 0.5) * 8;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustCoords, 3));
+        const dustMat = new THREE.PointsMaterial({
+            color: 0x00f0ff,
+            size: 0.02,
+            transparent: true,
+            opacity: 0.4
+        });
+        const spaceDust = new THREE.Points(dustGeo, dustMat);
+        scene.add(spaceDust);
+
+        // ==========================================
+        // 裝甲幾何形狀多段調製器 (Procedural Geometry Switcher)
+        // ==========================================
+        let coreMesh;
+        let shieldMesh;
+
+        function rebuildArmorGeometry(type) {
+            // 清除現存子幾何體
+            while(armorGroup.children.length > 0) {
+                const obj = armorGroup.children[0];
+                armorGroup.remove(obj);
+            }
+
+            if (type === 'tee') {
+                // T-Shirt 輕量版幾何體
+                const torso = new THREE.CylinderGeometry(1.1, 1.1, 2.6, 16, 12, true);
+                torso.scale(1.1, 1.0, 0.55);
+                const torsoMesh = new THREE.Mesh(torso, wireMaterial);
+                const torsoPoints = new THREE.Points(torso, dotMaterial);
+                armorGroup.add(torsoMesh, torsoPoints);
+
+                const sleeveL = new THREE.CylinderGeometry(0.42, 0.45, 1.1, 12, 6, true);
+                sleeveL.scale(1.0, 1.0, 0.65);
+                const sleeveMeshL = new THREE.Mesh(sleeveL, wireMaterial);
+                const sleevePointsL = new THREE.Points(sleeveL, dotMaterial);
+                sleeveMeshL.position.set(-1.4, 0.7, 0);
+                sleeveMeshL.rotation.z = Math.PI / 4.5;
+                sleevePointsL.position.copy(sleeveMeshL.position);
+                sleevePointsL.rotation.copy(sleeveMeshL.rotation);
+                armorGroup.add(sleeveMeshL, sleevePointsL);
+
+                const sleeveR = sleeveMeshL.clone();
+                sleeveR.position.x = 1.4;
+                sleeveR.rotation.z = -Math.PI / 4.5;
+                const sleevePointsR = sleevePointsL.clone();
+                sleevePointsR.position.x = 1.4;
+                sleevePointsR.rotation.z = -Math.PI / 4.5;
+                armorGroup.add(sleeveR, sleevePointsR);
+
+                // 領口環
+                const collar = new THREE.TorusGeometry(0.65, 0.08, 8, 24);
+                collar.scale(1.0, 0.45, 1.0);
+                const collarMesh = new THREE.Mesh(collar, wireMaterial);
+                collarMesh.position.set(0, 1.3, 0);
+                collarMesh.rotation.x = Math.PI / 2;
+                armorGroup.add(collarMesh);
+
+            } else if (type === 'vest') {
+                // 重力胸甲 (更粗獷的稜角造型與雙肩甲板)
+                const chest = new THREE.CylinderGeometry(1.2, 0.9, 2.4, 6, 8, true);
+                chest.scale(1.1, 1.0, 0.65);
+                const chestMesh = new THREE.Mesh(chest, wireMaterial);
+                const chestPoints = new THREE.Points(chest, dotMaterial);
+                armorGroup.add(chestMesh, chestPoints);
+
+                // 左肩防護重裝甲
+                const shoulderL = new THREE.BoxGeometry(0.9, 0.4, 0.9);
+                const shoulderMeshL = new THREE.Mesh(shoulderL, wireMaterial);
+                shoulderMeshL.position.set(-1.3, 1.0, 0);
+                shoulderMeshL.rotation.z = Math.PI / 8;
+                armorGroup.add(shoulderMeshL);
+
+                // 右肩防護重裝甲
+                const shoulderR = shoulderMeshL.clone();
+                shoulderR.position.x = 1.3;
+                shoulderR.rotation.z = -Math.PI / 8;
+                armorGroup.add(shoulderR);
+
+            } else if (type === 'hoodie') {
+                // 深淵幽能披風兜帽 (含一個高聳的大錐形與細長護臂)
+                const cloak = new THREE.CylinderGeometry(0.8, 1.6, 2.9, 12, 12, true);
+                cloak.scale(1.15, 1.0, 0.6);
+                const cloakMesh = new THREE.Mesh(cloak, wireMaterial);
+                const cloakPoints = new THREE.Points(cloak, dotMaterial);
+                armorGroup.add(cloakMesh, cloakPoints);
+
+                // 連帽頭罩 (Cone)
+                const hood = new THREE.ConeGeometry(0.85, 1.6, 8, 6, true);
+                hood.scale(1.1, 1.0, 0.75);
+                const hoodMesh = new THREE.Mesh(hood, wireMaterial);
+                hoodMesh.position.set(0, 1.8, -0.15);
+                hoodMesh.rotation.x = Math.PI / 12;
+                armorGroup.add(hoodMesh);
+
+                // 長袖護臂
+                const longSleeveL = new THREE.CylinderGeometry(0.35, 0.25, 2.2, 8, 8, true);
+                const armL = new THREE.Mesh(longSleeveL, wireMaterial);
+                armL.position.set(-1.4, -0.1, 0);
+                armL.rotation.z = Math.PI / 12;
+                armorGroup.add(armL);
+
+                const armR = armL.clone();
+                armR.position.x = 1.4;
+                armR.rotation.z = -Math.PI / 12;
+                armorGroup.add(armR);
+            }
+
+            // 無論何種形狀，皆在胸口置入量子動力核心 (Octahedron)
+            const coreGeo = new THREE.OctahedronGeometry(0.28, 0);
+            const coreMat = new THREE.MeshBasicMaterial({
+                color: 0xff007f,
+                wireframe: true
+            });
+            coreMesh = new THREE.Mesh(coreGeo, coreMat);
+            coreMesh.position.set(0, 0.4, 0.42);
+            armorGroup.add(coreMesh);
+            
+            // ==========================================
+            // 新增：實體防護罩 (量子共鳴護盾 3D 線框)
+            // ==========================================
+            const shieldGeo = new THREE.IcosahedronGeometry(2.1, 2);
+            const shieldMat = new THREE.MeshBasicMaterial({
+                color: holoColor,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.15
+            });
+            shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+            shieldMesh.scale.set(1, 1, 1);
+            armorGroup.add(shieldMesh);
+        }
+
+        // 初始化為 T-Shirt 幾何結構
+        rebuildArmorGeometry('tee');
+
+        // ==========================================
+        // 戰術輔助網格與掃描線 (HUD Grid & Laser Scanner)
+        // ==========================================
+        // 1. 全像下方定位格網
+        const groundGrid = new THREE.GridHelper(5, 15, 0x00f0ff, 0x00f0ff);
+        groundGrid.position.y = -1.8;
+        groundGrid.material.opacity = 0.25;
+        groundGrid.material.transparent = true;
+        scene.add(groundGrid);
+
+        // 2. 雷達掃描能量環 (Laser Ring)
+        const scanRingGeo = new THREE.RingGeometry(1.6, 1.65, 32);
+        const scanRingMat = new THREE.MeshBasicMaterial({
+            color: 0xff007f,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.8
+        });
+        const scanRing = new THREE.Mesh(scanRingGeo, scanRingMat);
+        scanRing.rotation.x = Math.PI / 2;
+        scene.add(scanRing);
+
+
+        // --- 3. 手勢拖曳旋轉控制器 ---
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let autoRotationSpeed = 0.006;
+
+        const handleDragStart = (x, y) => {
+            isDragging = true;
+            previousMousePosition = { x, y };
+        };
+
+        const handleDragMove = (x, y) => {
+            if (!isDragging) return;
+            const deltaMove = {
+                x: x - previousMousePosition.x,
+                y: y - previousMousePosition.y
+            };
+
+            armorGroup.rotation.y += deltaMove.x * 0.008;
+            armorGroup.rotation.x += deltaMove.y * 0.008;
+
+            previousMousePosition = { x, y };
+            autoRotationSpeed = 0; // 滑動拖曳時停止自轉
+        };
+
+        const handleDragEnd = () => {
+            isDragging = false;
+            // 2 秒後自適應重啟旋轉
+            setTimeout(() => {
+                if (!isDragging) autoRotationSpeed = 0.005;
+            }, 2000);
+        };
+
+        // 滑鼠操作
+        canvasContainer.addEventListener('mousedown', (e) => handleDragStart(e.clientX, e.clientY));
+        window.addEventListener('mousemove', (e) => handleDragMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', handleDragEnd);
+
+        // 手指觸控自適應拖曳
+        canvasContainer.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            handleDragStart(touch.clientX, touch.clientY);
+        });
+        window.addEventListener('touchmove', (e) => {
+            const touch = e.touches[0];
+            handleDragMove(touch.clientX, touch.clientY);
+        });
+        window.addEventListener('touchend', handleDragEnd);
+
+        // 螢幕尺碼動態縮放
+        window.addEventListener('resize', () => {
+            const width = canvasContainer.clientWidth;
+            const height = canvasContainer.clientHeight;
+            renderer.setSize(width, height);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        });
+
+        // 3D 渲染常駐 Loop
+        let scanDirection = 1;
+        function animateLoop() {
+            requestAnimationFrame(animateLoop);
+
+            // 1. 機械群組與星空塵埃慢速自轉與懸浮
+            if (autoRotationSpeed > 0) {
+                armorGroup.rotation.y += autoRotationSpeed;
+            }
+            armorGroup.position.y = Math.sin(Date.now() * 0.0015) * 0.08;
+            spaceDust.rotation.y += 0.0005;
+            spaceDust.rotation.x += 0.0002;
+
+            // 2. 量子反應爐動力源自轉與波紋
+            if(coreMesh) {
+                coreMesh.rotation.x += 0.025;
+                coreMesh.rotation.y += 0.035;
+            }
+
+            // 3. 全像定位格網慢速逆旋
+            groundGrid.rotation.y -= 0.001;
+
+            // 4. 雷達雷射掃描線動態上下掃描
+            scanRing.position.y += 0.03 * scanDirection;
+            if (scanRing.position.y > 1.8) scanDirection = -1;
+            if (scanRing.position.y < -1.5) scanDirection = 1;
+
+            // 5. 新增：時空相位位移動態變形計算
+            if (currentDesign.phaseDistortion > 0) {
+                const time = Date.now() * 0.004;
+                const dist = currentDesign.phaseDistortion * 0.004;
+                armorGroup.children.forEach(child => {
+                    // 排除防護罩與動力核心
+                    if (child !== coreMesh && child !== shieldMesh) {
+                        child.position.x += Math.sin(time + child.position.y) * dist * 0.05;
+                        child.rotation.z += Math.cos(time) * dist * 0.02;
+                    }
+                });
+            }
+
+            // 6. 新增：全像護盾脈衝自轉
+            if (shieldMesh) {
+                shieldMesh.rotation.y -= 0.002;
+                shieldMesh.rotation.z += 0.001;
+            }
+
+            renderer.render(scene, camera);
+        }
+        
+        animateLoop();
+
+
+        // --- 4. 面板數據綁定與 JSON 程式碼編譯器 ---
+        const classBtns = document.querySelectorAll('.class-btn');
+        const colorCells = document.querySelectorAll('.color-cell');
+        const matNodes = document.querySelectorAll('.mat-node');
+        const scaleSlider = document.getElementById('scale-slider');
+        const spinSlider = document.getElementById('spin-slider');
+        const shieldSlider = document.getElementById('shield-slider');
+        const phaseSlider = document.getElementById('phase-slider');
+        const tacticalBtns = document.querySelectorAll('.tactical-btn');
+        
+        const scaleIndicator = document.getElementById('scale-indicator');
+        const spinIndicator = document.getElementById('spin-indicator');
+        const shieldIndicator = document.getElementById('shield-indicator');
+        const phaseIndicator = document.getElementById('phase-indicator');
+        
+        const statBar1 = document.getElementById('stat-bar-1');
+        const statBar2 = document.getElementById('stat-bar-2');
+        const statBar3 = document.getElementById('stat-bar-3');
+        const statVal1 = document.getElementById('stat-val-1');
+        const statVal2 = document.getElementById('stat-val-2');
+        const statVal3 = document.getElementById('stat-val-3');
+        
+        const totalCredits = document.getElementById('total-credits');
+        const codeLogger = document.getElementById('code-logger');
+        const fabricateBtn = document.getElementById('fabricate-btn');
+        const modelClassIndicator = document.getElementById('model-class-indicator');
+        
+        const modalContainer = document.getElementById('modal-container');
+        const modalSummary = document.getElementById('modal-summary');
+        const modalClose = document.getElementById('modal-close');
+
+        // 即時編譯並輸出 JSON 代碼至右下角終端視窗
+        function renderJSONConsole() {
+            const dataObj = {
+                "WeavingNode": "MATRIX_WEAVER_V9",
+                "ArmamentClass": currentDesign.classType.toUpperCase(),
+                "NanofiberSet": {
+                    "Pattern": currentDesign.materialName,
+                    "ResonanceWave": currentDesign.colorHex,
+                    "EntropyPrice": Math.round(currentDesign.baseCost * currentDesign.scale)
+                },
+                "Dimensions": {
+                    "Scale": `${Math.round(currentDesign.scale * 100)}%`,
+                    "SpinMod": `${currentDesign.intensity}x`
+                },
+                "ShieldField": {
+                    "ResonanceLevel": `${currentDesign.shieldStrength}%`,
+                    "PhaseDistortion": `${currentDesign.phaseDistortion}%`,
+                    "TacticalFilter": currentDesign.visualMode.toUpperCase()
+                },
+                "IntegrityHud": {
+                    "ThermosResistance": `${currentDesign.stats[0]}%`,
+                    "NanoDefense": `${currentDesign.stats[1]}%`,
+                    "BioCompatibility": `${currentDesign.stats[2]}%`
+                }
+            };
+            codeLogger.innerHTML = `<pre style="font-family:'Share Tech Mono', monospace; white-space:pre-wrap;">${JSON.stringify(dataObj, null, 2)}</pre>`;
+        }
+
+        // 1. 量子裝甲模板切換幾何體 (裝甲一鍵解構重組)
+        classBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                classBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+
+                const targetClass = this.getAttribute('data-class');
+                currentDesign.classType = targetClass;
+
+                // 重新載入對應 3D 模型
+                rebuildArmorGeometry(targetClass);
+                modelClassIndicator.innerText = `QUANTUM_${targetClass.toUpperCase()}`;
+
+                // 換模型時的分子解構音效
+                playLaserChirp(300, 0.4);
+                
+                // 動態調整基本防禦數據
+                if(targetClass === 'tee') {
+                    currentDesign.baseCost = 1900;
+                    currentDesign.stats = [94, 76, 82];
+                } else if(targetClass === 'vest') {
+                    currentDesign.baseCost = 2800;
+                    currentDesign.stats = [60, 99, 70];
+                } else {
+                    currentDesign.baseCost = 3500;
+                    currentDesign.stats = [85, 80, 96];
+                }
+
+                // 同步更新當前顏色與滑桿材質
+                const activeColorHex = currentDesign.colorHex;
+                const parsedHex = parseInt(activeColorHex.replace('#', '0x'));
+                wireMaterial.color.setHex(parsedHex);
+                dotMaterial.color.setHex(parsedHex);
+                if (shieldMesh) {
+                    shieldMesh.material.color.setHex(parsedHex);
+                    shieldMesh.scale.setScalar(1 + (currentDesign.shieldStrength / 100) * 0.4);
+                    shieldMesh.material.opacity = (currentDesign.shieldStrength / 100) * 0.35;
+                }
+
+                updateHUD();
+            });
+        });
+
+        // 2. 奈米光譜頻寬切換
+        colorCells.forEach(cell => {
+            cell.addEventListener('click', function() {
+                colorCells.forEach(c => c.classList.remove('active'));
+                this.classList.add('active');
+
+                const name = this.getAttribute('title');
+                const hexColorStr = this.getAttribute('data-glow');
+                
+                currentDesign.colorName = name;
+                currentDesign.colorHex = hexColorStr;
+
+                // 即時改變 WebGL 材質發光顏色
+                const parsedHex = parseInt(hexColorStr.replace('#', '0x'));
+                wireMaterial.color.setHex(parsedHex);
+                dotMaterial.color.setHex(parsedHex);
+                directionalLight.color.setHex(parsedHex);
+                scanRingMat.color.setHex(parsedHex);
+                dustMat.color.setHex(parsedHex);
+                if (shieldMesh) shieldMesh.material.color.setHex(parsedHex);
+
+                playLaserChirp(900, 0.1);
+                updateHUD();
+            });
+        });
+
+        // 3. 奈米面料與數值同步
+        matNodes.forEach(node => {
+            node.addEventListener('click', function() {
+                matNodes.forEach(m => m.classList.remove('active'));
+                this.classList.add('active');
+
+                const name = this.querySelector('h4').innerText;
+                const cost = parseInt(this.getAttribute('data-price'));
+                const statsArr = this.getAttribute('data-stat').split(',').map(Number);
+
+                currentDesign.materialName = name;
+                currentDesign.baseCost = cost;
+                currentDesign.stats = statsArr;
+
+                playLaserChirp(600, 0.18);
+                updateHUD();
+            });
+        });
+
+        // 4. 新增：戰術視覺模式一鍵切換
+        tacticalBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                tacticalBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+
+                const mode = this.getAttribute('data-mode');
+                currentDesign.visualMode = mode;
+
+                if (mode === 'wire') {
+                    wireMaterial.visible = true;
+                    dotMaterial.visible = false;
+                } else if (mode === 'dots') {
+                    wireMaterial.visible = false;
+                    dotMaterial.visible = true;
+                } else {
+                    wireMaterial.visible = true;
+                    dotMaterial.visible = true;
+                }
+
+                playLaserChirp(800, 0.12);
+                updateHUD();
+            });
+        });
+
+        // 5. 縮放微調滑軌 (同步縮放 3D 結構)
+        scaleSlider.addEventListener('input', function() {
+            const pct = this.value;
+            scaleIndicator.innerText = `${pct}%`;
+            
+            const factor = pct / 100;
+            currentDesign.scale = factor;
+
+            // 實質性物理縮放 3D 物件
+            armorGroup.scale.set(factor, factor, factor);
+
+            playLaserChirp(400 + (factor * 300), 0.05);
+            updateHUD();
+        });
+
+        spinSlider.addEventListener('input', function() {
+            const pct = this.value;
+            const factor = (pct / 100).toFixed(1);
+            spinIndicator.innerText = `${factor}x`;
+            
+            currentDesign.intensity = factor;
+            
+            // 提速 3D 自轉並調整點雲粒子尺寸
+            autoRotationSpeed = 0.005 * factor;
+            dotMaterial.size = 0.045 * factor;
+
+            playLaserChirp(1000 - (factor * 100), 0.05);
+            updateHUD();
+        });
+
+        // 新增：量子護盾共鳴強度控制
+        shieldSlider.addEventListener('input', function() {
+            const val = this.value;
+            shieldIndicator.innerText = `${val}%`;
+            currentDesign.shieldStrength = val;
+
+            if (shieldMesh) {
+                // 控制護盾在 3D 空間的尺寸大小與線框半透明度
+                shieldMesh.scale.setScalar(1 + (val / 100) * 0.45);
+                shieldMesh.material.opacity = (val / 100) * 0.4;
+                shieldMesh.visible = val > 0;
+            }
+
+            playLaserChirp(500 + (val * 2), 0.06);
+            updateHUD();
+        });
+
+        // 新增：時空相位扭曲控制
+        phaseSlider.addEventListener('input', function() {
+            const val = this.value;
+            phaseIndicator.innerText = `${val}%`;
+            currentDesign.phaseDistortion = val;
+
+            playLaserChirp(1100 - (val * 4), 0.08);
+            updateHUD();
+        });
+
+        // 全域 HUD 刷新與 JSON 輸出
+        function updateHUD() {
+            const finalCost = Math.round(currentDesign.baseCost * currentDesign.scale);
+            totalCredits.innerText = `${finalCost.toLocaleString()} CR`;
+
+            // 同步 HUD 能量條
+            statBar1.style.width = `${currentDesign.stats[0]}%`;
+            statVal1.innerText = `${currentDesign.stats[0]}%`;
+            
+            statBar2.style.width = `${currentDesign.stats[1]}%`;
+            statVal2.innerText = `${currentDesign.stats[1]}%`;
+            
+            statBar3.style.width = `${currentDesign.stats[2]}%`;
+            statVal3.innerText = `${currentDesign.stats[2]}%`;
+
+            renderJSONConsole();
+        }
+
+        // 初始載入
+        renderJSONConsole();
+
+        // 5. 啟動分子編織 (科幻動態流程啟動)
+        fabricateBtn.addEventListener('click', () => {
+            playWarpBoom();
+
+            const finalCredits = Math.round(currentDesign.baseCost * currentDesign.scale);
+            
+            modalSummary.innerHTML = `
+                系統成功調用空間熵，編織明細如下：<br><br>
+                1. 裝甲類別組：<span>QUANTUM_${currentDesign.classType.toUpperCase()}</span><br>
+                2. 生物面料：<span>${currentDesign.materialName}</span><br>
+                3. 光譜波段：<span style="color: ${currentDesign.colorHex}">${currentDesign.colorName} (${currentDesign.colorHex})</span><br>
+                4. 護盾能級配比：<span>${currentDesign.shieldStrength}% Resonance</span><br>
+                5. 相位偏折係數：<span>${currentDesign.phaseDistortion}% Distortion</span><br>
+                6. 能耗配比損耗：<span style="color: var(--neon-pink)">${finalCredits.toLocaleString()} Credits</span><br><br>
+                <i>奈米重組編織完成後，裝甲分子包將會自動定向傳輸至您的地理坐標。</i>
+            `;
+
+            modalContainer.classList.add('active');
+        });
+
+        modalClose.addEventListener('click', () => {
+            modalContainer.classList.remove('active');
+            playLaserChirp(300, 0.2);
+        });
+
+    </script>
+</body>
+</html>
